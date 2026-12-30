@@ -2,26 +2,29 @@
 
 A personal Spotify-powered tier list workspace.
 
-## Current status
+## Current features
 
-This repository contains the first frontend foundation for Spotier:
-- Create and rename tier lists.
-- Add tracks manually by Spotify URL or URI.
-- Organize tracks into S, A, B, C and D tiers.
-- Reorder tracks within a tier.
-- Autosave tier lists in the current browser.
+- Sign in with Spotify through Supabase Auth.
+- Synchronize personal Tier Lists through Supabase and Row Level Security.
+- Browse the playlists available to the connected Spotify account.
+- Select one or multiple playlists and import their tracks into a new Tier List.
+- Add more playlists to an existing Tier List without replacing its current ranking.
+- Combine duplicate tracks only once when importing multiple playlists.
+- Organize tracks into S, A, B, C and D tiers, plus a Pending area.
+- Drag tracks between tiers and place them before or after another track.
+- Open imported tracks directly in Spotify.
 - Export a tier list as PNG and JSON.
 
-Spotify OAuth, playlist import/write operations, and Supabase cloud persistence are planned next. They are not yet connected; the UI must not imply that a Spotify or Supabase account is connected.
+Importing playlist tracks into Spotier does not modify the original Spotify playlists.
 
 ## Run locally
 
-Open `index.html` in a modern browser, or serve the repository with any static HTTP server.
+Serve the repository with a static HTTP server, for example on `http://localhost:8080/`. Add that local URL to Supabase Authentication → URL Configuration before using OAuth locally. Opening the HTML file directly with `file://` is not supported for Spotify sign-in.
 
 ## Deploy to GitHub Pages
 
-In GitHub, open **Settings → Pages**, select **Deploy from a branch**, choose **main** and **/(root)**, then save.
+GitHub Actions deploys the `main` branch to GitHub Pages. In GitHub, open **Settings → Pages** and check that the source is **GitHub Actions**.
 
 ## Security
 
-Never commit Spotify client secrets, Supabase service-role keys, access tokens, or refresh tokens. The eventual browser integration must use Spotify Authorization Code with PKCE and Supabase Row Level Security.
+Never commit Spotify client secrets, Supabase service-role keys, access tokens, or refresh tokens. The browser uses the Supabase publishable key and the provider token returned for the signed-in Spotify session. Supabase Row Level Security restricts each user's Tier Lists to their own `auth.uid()`.
