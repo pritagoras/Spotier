@@ -27,7 +27,7 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 .playlist-option-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.playlist-option-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist-option-copy small{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .playlist-dialog-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:14px;margin-top:14px;color:var(--muted);font-size:12px}.playlist-dialog-foot>div{display:flex;gap:8px}
 .spotify-attribution{margin:12px 0 0;color:var(--muted);font-size:10px}
-.track .track-name{color:var(--text);text-decoration:none}.track .track-name:hover{text-decoration:underline}.track.drop-target{outline:2px solid var(--green);outline-offset:2px}
+.track .track-name{display:block;width:100%;padding:7px 7px 1px;border:0;border-radius:0;background:transparent;color:var(--text);font-size:11px;font-weight:750;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .track-name:hover{color:var(--green);text-decoration:underline}.track .track-name:disabled{opacity:1;cursor:default}.track .play-track{position:absolute;left:7px;top:7px;padding:6px 8px;border:0;border-radius:50%;background:#101114df;color:var(--green);font-size:13px;line-height:1}.track .play-track:hover{background:var(--green);color:#07150b}.track .play-track:disabled{display:none}.track .remove{z-index:1}.track.drop-target{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:650px){.playlist-dialog{padding:15px}.playlist-dialog-head h2{font-size:21px}.playlist-option img{width:48px;height:48px}.playlist-dialog-foot{align-items:flex-start;flex-direction:column}.playlist-dialog-foot>div{width:100%}.playlist-dialog-foot button{flex:1}}
 @media(max-width:650px){.top{align-items:start;flex-direction:column}.tier{grid-template-columns:48px 1fr}.tier-label{font-size:22px}.track{width:94px}.importbar{flex-wrap:wrap}.importbar input{flex-basis:100%}}
 </style>
@@ -70,7 +70,7 @@ try{
   if(!window.supabase?.createClient)throw new Error('No se cargó la librería de Supabase desde cdn.jsdelivr.net. Revisá la conexión o el bloqueador de contenido.');
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 }catch(error){supabaseInitError=error;console.error('[Spotier] Error inicializando Supabase:',error);}
-const SPOTIFY_SCOPES="user-read-private user-read-email playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private";
+const SPOTIFY_SCOPES="user-read-private user-read-email playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-read-playback-state user-modify-playback-state";
 let currentSession=null,spotifyAccessToken=null,cloudReady=false,syncTimer=null,pendingOAuthUrl=null;
 let availablePlaylists=[],selectedPlaylistIds=new Set(),playlistImportBusy=false,playlistImportTargetId=null;
 const KEY='spotier.v1.lists';let lists=load(),active=null,dragId=null;
@@ -89,11 +89,15 @@ function renderEditor(){if(!active)return;$('listName').value=active.name;$('tie
 function trackCard(x){
   const c=document.createElement('div');c.className='track';c.draggable=true;c.dataset.track=x.id;
   const im=document.createElement('img');im.src=x.cover||'';im.alt='Portada de '+x.name;im.loading='lazy';im.onerror=()=>im.style.visibility='hidden';
-  const name=document.createElement(x.url?'a':'span');name.className='track-name';name.textContent=x.name;
-  if(x.url){name.href=x.url;name.target='_blank';name.rel='noopener noreferrer';name.title='Abrir en Spotify';}
+  const playable=Boolean(x.spotifyId||/^spotify:track:/.test(x.uri||''));
+  const name=document.createElement('button');name.type='button';name.className='track-name';name.textContent=x.name;
+  name.title=playable?'Reproducir en Spotify Desktop':'Esta canción no se puede reproducir desde Spotier';name.disabled=!playable;
+  name.addEventListener('click',e=>{e.stopPropagation();playSpotifyTrack(x)});
   const artist=document.createElement('span');artist.className='track-artist';artist.textContent=x.artist||'Artista desconocido';
+  const play=document.createElement('button');play.type='button';play.className='play-track';play.textContent='▶';play.title='Reproducir en Spotify Desktop';play.setAttribute('aria-label','Reproducir '+x.name);play.disabled=!playable;
+  play.addEventListener('click',e=>{e.stopPropagation();playSpotifyTrack(x)});
   const rm=document.createElement('button');rm.className='remove';rm.textContent='×';rm.title='Eliminar canción';rm.setAttribute('aria-label','Eliminar '+x.name);rm.onclick=e=>{e.stopPropagation();removeTrack(x.id)};
-  c.append(im,name,artist,rm);
+  c.append(im,play,name,artist,rm);
   c.addEventListener('dragstart',e=>{dragId=x.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',x.id)});
   c.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.track.drop-target').forEach(n=>n.classList.remove('drop-target'));document.querySelectorAll('.tier-content.dragover').forEach(n=>n.classList.remove('dragover'))});
   return c
@@ -141,6 +145,52 @@ async function spotifyRequest(url,retries=2){
     }
     if(!response.ok)throw new Error(spotifyApiErrorMessage(response.status,body));
     return body;
+  }
+}
+
+async function spotifyPlayerRequest(path,method='GET',body=null){
+  if(!spotifyAccessToken)throw new Error('No encuentro el permiso de Spotify. Cerrá sesión y volvé a conectar la cuenta.');
+  const response=await fetch('https://api.spotify.com/v1'+path,{
+    method,headers:{Authorization:'Bearer '+spotifyAccessToken,'Content-Type':'application/json'},
+    ...(body?{body:JSON.stringify(body)}:{})
+  });
+  let data={};if(response.status!==204){try{data=await response.json()}catch{}}
+  if(!response.ok){
+    if(response.status===401)throw new Error('El permiso de Spotify venció. Cerrá sesión y volvé a conectar la cuenta.');
+    if(response.status===403)throw new Error('Spotify rechazó el control de reproducción. Comprobá que tu cuenta sea Premium y que hayas aceptado el permiso de controlar la reproducción.');
+    if(response.status===404)throw new Error('Spotify no encuentra el dispositivo. Abrí Spotify Desktop en Windows y volvé a pulsar la canción.');
+    if(response.status===429)throw new Error('Spotify limitó temporalmente los comandos. Esperá unos segundos y volvé a intentarlo.');
+    throw new Error(data?.error?.message||'No se pudo controlar Spotify (HTTP '+response.status+').');
+  }
+  return data;
+}
+function spotifyTrackUri(track){
+  if(track?.spotifyId)return 'spotify:track:'+track.spotifyId;
+  return /^spotify:track:[A-Za-z0-9]+$/.test(track?.uri||'')?track.uri:null;
+}
+function openSpotifyDesktopUri(uri){
+  if(!uri)return false;
+  const link=document.createElement('a');link.href=uri;link.style.display='none';document.body.append(link);link.click();link.remove();return true;
+}
+async function playSpotifyTrack(track){
+  const uri=spotifyTrackUri(track);
+  if(!uri){toast('Esta canción no tiene un URI reproducible de Spotify.');return;}
+  if(!currentSession||!spotifyAccessToken){toast('Conectá Spotify nuevamente para controlar la reproducción.');return;}
+  try{
+    const result=await spotifyPlayerRequest('/me/player/devices');
+    const devices=(result.devices||[]).filter(device=>device.id&&!device.is_restricted);
+    const computers=devices.filter(device=>device.type==='Computer');
+    const target=computers.find(device=>device.is_active)||computers[0];
+    if(!target){
+      openSpotifyDesktopUri(uri);
+      toast('No detecté Spotify Desktop. Intenté abrir la canción; dejá la app abierta y volvé a pulsar ▶.');
+      return;
+    }
+    await spotifyPlayerRequest('/me/player/play?device_id='+encodeURIComponent(target.id),'PUT',{uris:[uri]});
+    toast('Reproduciendo en '+(target.name||'Spotify Desktop'));
+  }catch(error){
+    console.error('[Spotier] Error al reproducir:',error);
+    toast(error.message||'No se pudo iniciar la reproducción en Spotify.');
   }
 }
 async function fetchAccountPlaylists(){
