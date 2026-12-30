@@ -44,8 +44,10 @@ const SPOTIFY_SCOPES="user-read-private user-read-email playlist-read-private pl
 let currentSession=null,spotifyAccessToken=null,cloudReady=false,syncTimer=null;
 const KEY='spotier.v1.lists';let lists=load(),active=null,dragId=null;
 const $=id=>document.getElementById(id);
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
-function save(){localStorage.setItem(KEY,JSON.stringify(lists));$('status').textContent=currentSession?'Guardando en la nube…':'Guardado en este navegador';if(currentSession&&cloudReady){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncAllLists(),450);}}
+function storageKey(){return currentSession?'spotier.v1.lists.user.'+currentSession.user.id:KEY;}
+function load(){try{return JSON.parse(localStorage.getItem(storageKey())||'[]')}catch{return []}}
+function saveLocal(){localStorage.setItem(storageKey(),JSON.stringify(lists));}
+function save(){saveLocal();$('status').textContent=currentSession?'Guardando en la nube…':'Guardado en este navegador';if(currentSession&&cloudReady){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncAllLists(),450);}}
 function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
 function renderLibrary(){const root=$('library');root.innerHTML='';lists.forEach(l=>{const b=document.createElement('button');b.className='list-card';b.innerHTML='<strong></strong><small></small>';b.querySelector('strong').textContent=l.name;b.querySelector('small').textContent=l.tracks.length+' canciones · Abrir ranking';b.onclick=()=>openList(l.id);root.append(b)});const n=document.createElement('button');n.className='list-card new-card';n.innerHTML='<b>＋</b><strong>Crear nueva Tier List</strong>';n.onclick=createList;root.append(n)}
@@ -82,6 +84,7 @@ function setAuthUi(session){
     if(notice)notice.textContent='Conectá Spotify para identificar tu cuenta y sincronizar tus Tier Lists en la nube. Tus datos locales se conservan.';
   }
 }
+function loadGuestLists(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
 function isUuid(value){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value||'');}
 async function syncOneList(list){
   if(!currentSession||!cloudReady)return;
@@ -92,17 +95,19 @@ async function syncOneList(list){
   if(error){$('status').textContent='Error de sincronización';console.error('Spotier sync:',error);toast('No se pudo guardar en la nube: '+error.message);return false;}
   $('status').textContent='Sincronizado en la nube';return true;
 }
-async function syncAllLists(){for(const list of lists){if(!await syncOneList(list))break;}localStorage.setItem(KEY,JSON.stringify(lists));}
+async function syncAllLists(){for(const list of lists){if(!await syncOneList(list))break;}saveLocal();}
 async function hydrateCloud(){
   if(!currentSession)return;
   cloudReady=false;$('status').textContent='Cargando tus Tier Lists…';
   const {data,error}=await supabaseClient.from('spotier_lists').select('id,name,data,updated_at').order('updated_at',{ascending:false});
   if(error){$('status').textContent='Error al cargar la nube';toast('No se pudieron cargar tus rankings: '+error.message);return;}
-  const local=load(),remote=(data||[]).map(row=>({...row.data,id:row.id,name:row.name}));
+  const accountCacheExists=localStorage.getItem(storageKey())!==null;
+  const local=accountCacheExists?load():(loadGuestLists());
+  const remote=(data||[]).map(row=>({...row.data,id:row.id,name:row.name}));
   const remoteIds=new Set(remote.map(x=>x.id));
   const localOnly=local.filter(x=>!remoteIds.has(x.id));
   lists=[...remote,...localOnly];
-  cloudReady=true;localStorage.setItem(KEY,JSON.stringify(lists));
+  cloudReady=true;saveLocal();
   renderLibrary();
   for(const list of localOnly){if(!await syncOneList(list))break;}
   if($('editor').classList.contains('active')&&active){active=lists.find(x=>x.id===active.id)||active;renderEditor();}
@@ -111,7 +116,7 @@ async function hydrateCloud(){
 supabaseClient.auth.onAuthStateChange((event,session)=>{
   setAuthUi(session);
   if(event==='SIGNED_IN'&&session){setTimeout(()=>hydrateCloud(),0);}
-  if(event==='SIGNED_OUT'){cloudReady=false;spotifyAccessToken=null;lists=load();renderLibrary();}
+  if(event==='SIGNED_OUT'){cloudReady=false;spotifyAccessToken=null;active=null;$('editor').classList.remove('active');$('libraryView').classList.remove('hidden');lists=load();renderLibrary();}
 });
 $('connectBtn').onclick=connectSpotify;
 $('createBtn').onclick=createList;$('backBtn').onclick=back;$('addTrack').onclick=addTrack;$('exportJson').onclick=exportJson;$('exportPng').onclick=exportPng;$('listName').oninput=e=>{active.name=e.target.value;save()};
