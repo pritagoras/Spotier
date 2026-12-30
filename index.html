@@ -29,10 +29,10 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 <section class="editor" id="editor">
 <div class="editor-head"><button class="ghost" id="backBtn">← Biblioteca</button><input id="listName" aria-label="Nombre de la Tier List" value="Nueva Tier List"><button id="exportJson">Exportar JSON</button><button class="primary" id="exportPng">Exportar PNG</button></div>
 <div class="importbar"><input id="trackUrl" placeholder="Pegá un enlace de canción de Spotify (o su URI)"><button class="primary" id="addTrack">Añadir canción</button></div>
-<p class="hint">En esta primera versión podés añadir manualmente los datos del tema mediante el formulario que aparece al pegar un enlace. La importación autenticada de playlists se añadirá con Spotify OAuth.</p>
+<p class="hint">Podés añadir canciones manualmente. La importación de playlists desde tu cuenta de Spotify todavía está pendiente.</p>
 <div id="tiers"></div>
 <div class="pending"><h2>Canciones pendientes</h2><div class="tier-content" id="pending"></div></div>
-<div class="notice">La opción para reordenar una playlist existente o crear una nueva aparecerá cuando conectemos Spotify. Por ahora, esta vista no modifica tu cuenta ni tus playlists.</div>
+<div class="notice">La importación de playlists, la creación de playlists nuevas y el reordenamiento de playlists existentes son las próximas funciones. Por ahora, Spotier no modifica tus playlists.</div>
 </section>
 </main><div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
@@ -75,7 +75,7 @@ function setAuthUi(session){
   if(session){
     const identity=session.user?.identities?.find(x=>x.provider==='spotify');
     const display=identity?.identity_data?.display_name||identity?.identity_data?.full_name||session.user?.email||'Spotify conectado';
-    btn.textContent='Desconectar';btn.classList.remove('primary');
+    btn.textContent='Cerrar sesión';btn.classList.remove('primary');
     status.textContent='Cuenta conectada: '+display;
     if(notice)notice.textContent='Cuenta de Spotify conectada. Tus Tier Lists se sincronizan con tu espacio privado de Supabase.';
   }else{
