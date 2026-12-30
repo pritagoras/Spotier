@@ -64,9 +64,28 @@ function addTrack(){const raw=$('trackUrl').value.trim();if(!raw)return;const m=
 function exportJson(){const blob=new Blob([JSON.stringify(active,null,2)],{type:'application/json'});download(blob,(active.name||'spotier').replace(/[^a-z0-9-_]+/gi,'-')+'.json')}
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 function exportPng(){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),tiers=['S','A','B','C','D'];canvas.width=1800;canvas.height=tiers.reduce((h,t)=>h+Math.max(190,Math.ceil(active.tiers[t].length/8)*220),100);ctx.fillStyle='#111318';ctx.fillRect(0,0,canvas.width,canvas.height);let y=35;tiers.forEach((t,i)=>{ctx.fillStyle=['#f06b69','#f3a35c','#e9d36a','#8ccf91','#79a9df'][i];ctx.fillRect(25,y,70,150);ctx.fillStyle='#fff';ctx.font='bold 48px sans-serif';ctx.fillText(t,45,y+88);active.tiers[t].forEach((x,j)=>{const col=j%8,row=Math.floor(j/8),xx=115+col*205,yy=y+row*220;ctx.fillStyle='#242832';ctx.fillRect(xx,yy,185,190);ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText(x.name.slice(0,20),xx+8,yy+28);ctx.font='13px sans-serif';ctx.fillStyle='#aeb4c0';ctx.fillText((x.artist||'').slice(0,22),xx+8,yy+52)});y+=Math.max(190,Math.ceil(active.tiers[t].length/8)*220)});canvas.toBlob(b=>download(b,(active.name||'spotier')+'.png'))}
+function getAuthRedirectUrl(){
+  const {protocol,hostname,origin,pathname}=window.location;
+  // OAuth no puede regresar a un archivo abierto directamente desde file://.
+  if(protocol==='file:')return null;
+  // Para desarrollo local admitimos localhost/127.0.0.1; la URL debe estar
+  // agregada también en Supabase Authentication > URL Configuration.
+  if(protocol==='http:'&&!['localhost','127.0.0.1'].includes(hostname))return null;
+  if(protocol!=='http:'&&protocol!=='https:')return null;
+  return origin+pathname;
+}
 async function connectSpotify(){
   if(currentSession){const {error}=await supabaseClient.auth.signOut();if(error){toast('No se pudo cerrar la sesión: '+error.message);return;}return;}
-  const {error}=await supabaseClient.auth.signInWithOAuth({provider:'spotify',options:{scopes:SPOTIFY_SCOPES,redirectTo:window.location.origin+window.location.pathname}});
+  const redirectTo=getAuthRedirectUrl();
+  if(!redirectTo){
+    if(window.location.protocol==='file:'){
+      toast('Para conectar Spotify, abrí Spotier desde http://localhost:8080/ (no desde el archivo).');
+    }else{
+      toast('Origen no admitido. Usá GitHub Pages o http://localhost:8080/.');
+    }
+    return;
+  }
+  const {error}=await supabaseClient.auth.signInWithOAuth({provider:'spotify',options:{scopes:SPOTIFY_SCOPES,redirectTo}});
   if(error)toast('Error al conectar Spotify: '+error.message);
 }
 function setAuthUi(session){
