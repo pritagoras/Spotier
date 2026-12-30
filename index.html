@@ -41,12 +41,12 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 <div class="notice" id="connectionNotice">Conectá Spotify para identificar tu cuenta y sincronizar tus Tier Lists en la nube. Tus datos locales se conservan.</div>
 </section>
 <section class="editor" id="editor">
-<div class="editor-head"><button class="ghost" id="backBtn">← Biblioteca</button><input id="listName" aria-label="Nombre de la Tier List" value="Nueva Tier List"><button id="exportJson">Exportar JSON</button><button class="primary" id="exportPng">Exportar PNG</button></div>
+<div class="editor-head"><button class="ghost" id="backBtn">← Biblioteca</button><button id="addMorePlaylistsBtn">＋ Añadir playlists</button><input id="listName" aria-label="Nombre de la Tier List" value="Nueva Tier List"><button id="exportJson">Exportar JSON</button><button class="primary" id="exportPng">Exportar PNG</button></div>
 <div class="importbar"><input id="trackUrl" placeholder="Pegá un enlace de canción de Spotify (o su URI)"><button class="primary" id="addTrack">Añadir canción</button></div>
 <p class="hint">Podés añadir canciones manualmente. La importación de playlists desde tu cuenta de Spotify todavía está pendiente.</p>
 <div id="tiers"></div>
 <div class="pending"><h2>Canciones pendientes</h2><div class="tier-content" id="pending"></div></div>
-<div class="notice">La importación de playlists, la creación de playlists nuevas y el reordenamiento de playlists existentes son las próximas funciones. Por ahora, Spotier no modifica tus playlists.</div>
+<div class="notice">La clasificación se guarda en Spotier: importar canciones no modifica tus playlists originales de Spotify.</div>
 </section>
 </main>
 <dialog class="playlist-dialog" id="playlistDialog" aria-labelledby="playlistDialogTitle">
@@ -72,7 +72,7 @@ try{
 }catch(error){supabaseInitError=error;console.error('[Spotier] Error inicializando Supabase:',error);}
 const SPOTIFY_SCOPES="user-read-private user-read-email playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private";
 let currentSession=null,spotifyAccessToken=null,cloudReady=false,syncTimer=null,pendingOAuthUrl=null;
-let availablePlaylists=[],selectedPlaylistIds=new Set(),playlistImportBusy=false;
+let availablePlaylists=[],selectedPlaylistIds=new Set(),playlistImportBusy=false,playlistImportTargetId=null;
 const KEY='spotier.v1.lists';let lists=load(),active=null,dragId=null;
 const $=id=>document.getElementById(id);
 function storageKey(){return currentSession?'spotier.v1.lists.user.'+currentSession.user.id:KEY;}
@@ -109,7 +109,7 @@ function wireDrop(a){
   })
 }
 function moveTrack(tid,dest,targetId=null,after=false){
-  if(!active)return;
+  if(!active||targetId===tid)return;
   const keys=['S','A','B','C','D'];let item=null;
   for(const key of keys){const index=active.tiers[key].findIndex(track=>track.id===tid);if(index>=0){item=active.tiers[key].splice(index,1)[0];break;}}
   if(!item){const index=active.pending.findIndex(track=>track.id===tid);if(index>=0)item=active.pending.splice(index,1)[0];}
@@ -173,17 +173,18 @@ function renderPlaylistPicker(){
   });
   updatePlaylistSelection();
 }
-async function openPlaylistPicker(){
+async function openPlaylistPicker(targetListId=null){
   if(!currentSession){toast('Primero conectá tu cuenta de Spotify');return;}
   if(!spotifyAccessToken){toast('La sesión no tiene un token de Spotify. Volvé a conectar la cuenta.');return;}
-  const button=$('importPlaylistsBtn');button.disabled=true;button.textContent='Cargando playlists…';
+  playlistImportTargetId=targetListId;
+  const button=$(targetListId?'addMorePlaylistsBtn':'importPlaylistsBtn');button.disabled=true;button.textContent='Cargando playlists…';
   try{
     $('playlistPickerStatus').textContent='Consultando tu biblioteca de Spotify…';$('playlistList').innerHTML='';
     const playlists=await fetchAccountPlaylists();availablePlaylists=playlists;selectedPlaylistIds=new Set();$('playlistSearch').value='';
     renderPlaylistPicker();
     if(typeof $('playlistDialog').showModal==='function')$('playlistDialog').showModal();else toast('Tu navegador no admite el selector de playlists.');
   }catch(error){console.error('[Spotier] Error cargando playlists:',error);toast(error.message||'No se pudieron cargar las playlists.');}
-  finally{button.disabled=!currentSession;button.textContent='＋ Importar playlists de Spotify';}
+  finally{button.disabled=!currentSession;button.textContent=targetListId?'＋ Añadir playlists':'＋ Importar playlists de Spotify';}
 }
 function normalizeSpotifyTrack(row,playlist){
   const item=row?.item||row?.track||null;
@@ -220,11 +221,25 @@ async function importSelectedPlaylists(){
       tracks.forEach(track=>{if(!seen.has(track._dedupeKey)){seen.add(track._dedupeKey);delete track._dedupeKey;imported.push(track)}});
     }
     if(!imported.length)throw new Error('No encontramos canciones de Spotify compatibles en las playlists seleccionadas. Los episodios y elementos no disponibles no se importan.');
-    const title=selected.length===1?selected[0].name:selected[0].name+' + '+(selected.length-1)+' playlist'+(selected.length===2?'':'s');
-    const list={id:id(),name:title,tiers:{S:[],A:[],B:[],C:[],D:[]},pending:imported,tracks:imported,sourcePlaylists:selected.map(p=>({id:p.id,name:p.name,url:p.external_urls?.spotify||'https://open.spotify.com/playlist/'+p.id})),createdFromSpotifyAt:new Date().toISOString()};
-    lists.unshift(list);save();$('playlistDialog').close();active=list;openList(list.id);
-    const duplicates=rawCount-imported.length;
-    toast(imported.length+' canciones importadas'+(duplicates?' · '+duplicates+' duplicadas omitidas':''));
+    const sourceInfo=selected.map(p=>({id:p.id,name:p.name,url:p.external_urls?.spotify||'https://open.spotify.com/playlist/'+p.id}));
+    let addedCount=imported.length;
+    if(playlistImportTargetId){
+      const target=lists.find(list=>list.id===playlistImportTargetId);
+      if(!target)throw new Error('La Tier List de destino ya no está disponible. Volvé a abrirla e intentá nuevamente.');
+      const existing=new Set((target.tracks||[]).map(track=>track.spotifyId?'track:'+track.spotifyId:(track.uri||'name:'+track.name+'|'+track.artist)));
+      const additions=imported.filter(track=>{const key=track.spotifyId?'track:'+track.spotifyId:(track.uri||'name:'+track.name+'|'+track.artist);if(existing.has(key))return false;existing.add(key);return true;});
+      addedCount=additions.length;
+      if(!addedCount){$('playlistDialog').close();toast('Esas canciones ya estaban en esta Tier List');return;}
+      target.pending.push(...additions);
+      target.sourcePlaylists=[...(target.sourcePlaylists||[]),...sourceInfo.filter(source=>!(target.sourcePlaylists||[]).some(old=>old.id===source.id))];
+      active=target;syncTracks();save();renderEditor();$('playlistDialog').close();
+    }else{
+      const title=selected.length===1?selected[0].name:selected[0].name+' + '+(selected.length-1)+' playlist'+(selected.length===2?'':'s');
+      const list={id:id(),name:title,tiers:{S:[],A:[],B:[],C:[],D:[]},pending:imported,tracks:imported,sourcePlaylists:sourceInfo,createdFromSpotifyAt:new Date().toISOString()};
+      lists.unshift(list);save();$('playlistDialog').close();active=list;openList(list.id);
+    }
+    const duplicates=rawCount-addedCount;
+    toast(addedCount+' canciones añadidas'+(duplicates?' · '+duplicates+' duplicadas omitidas':''));
   }catch(error){console.error('[Spotier] Error importando playlists:',error);$('playlistPickerStatus').textContent=error.message||'No se pudieron importar las playlists.';toast(error.message||'No se pudieron importar las playlists.');}
   finally{playlistImportBusy=false;$('confirmPlaylistImport').textContent='Importar seleccionadas';$('cancelPlaylistImport').disabled=false;updatePlaylistSelection();}
 }
@@ -295,6 +310,7 @@ function setAuthUi(session){
   currentSession=session;spotifyAccessToken=session?.provider_token||null;
   const btn=$('connectBtn'),status=$('status'),notice=$('connectionNotice'),importBtn=$('importPlaylistsBtn');
   if(importBtn)importBtn.disabled=!session;
+  const addMoreBtn=$('addMorePlaylistsBtn');if(addMoreBtn)addMoreBtn.disabled=!session;
   if(session){
     const identity=session.user?.identities?.find(x=>x.provider==='spotify');
     const display=identity?.identity_data?.display_name||identity?.identity_data?.full_name||session.user?.email||'Spotify conectado';
@@ -342,7 +358,8 @@ if(supabaseClient)supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){cloudReady=false;spotifyAccessToken=null;availablePlaylists=[];selectedPlaylistIds=new Set();active=null;$('editor').classList.remove('active');$('libraryView').classList.remove('hidden');if($('playlistDialog').open)$('playlistDialog').close();lists=load();renderLibrary();}
 });
 $('connectBtn').addEventListener('click',connectSpotify);
-$('importPlaylistsBtn').addEventListener('click',openPlaylistPicker);
+$('importPlaylistsBtn').addEventListener('click',()=>openPlaylistPicker());
+$('addMorePlaylistsBtn').addEventListener('click',()=>openPlaylistPicker(active?.id||null));
 $('closePlaylistDialog').addEventListener('click',()=>$('playlistDialog').close());
 $('cancelPlaylistImport').addEventListener('click',()=>$('playlistDialog').close());
 $('confirmPlaylistImport').addEventListener('click',importSelectedPlaylists);
