@@ -13,7 +13,7 @@ button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);bor
 .brand{font-size:23px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--green)}.status{font-size:12px;color:var(--muted)}
 main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-1.8px;margin:6px 0}.sub{color:var(--muted);margin:0}.actions{display:flex;gap:9px;flex-wrap:wrap}
 .library{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.list-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;text-align:left;min-height:145px;display:flex;flex-direction:column;justify-content:space-between}.list-card:hover{border-color:#626a76}.list-card strong{font-size:18px}.list-card small{color:var(--muted)}.new-card{border-style:dashed;align-items:center;justify-content:center;gap:8px;color:var(--muted)}.new-card b{font-size:30px;color:var(--green)}
-.editor{display:none}.editor.active{display:block}.library-view.hidden{display:none}.editor-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}.editor-head input{font-size:24px;font-weight:800;letter-spacing:-.7px;background:transparent;border:0;color:var(--text);min-width:200px;flex:1;padding:8px}.editor-head input:focus{outline:1px solid var(--line);border-radius:8px}.importbar{display:flex;gap:8px;margin:12px 0 22px}.importbar input{flex:1;min-width:100px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:11px 16px;color:var(--text)}.hint{font-size:12px;color:var(--muted);margin:8px 0 18px}
+.editor{display:none}.editor.active{display:block}.library-view.hidden{display:none}.editor-head{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}.editor-head input{font-size:24px;font-weight:800;letter-spacing:-.7px;background:transparent;border:0;color:var(--text);min-width:200px;flex:1;padding:8px}.editor-head input:focus{outline:1px solid var(--line);border-radius:8px}.editor-tools{margin-top:30px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}.tools-heading{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}.tools-row{display:grid;grid-template-columns:minmax(250px,1fr) auto;gap:14px;align-items:center}.importbar{display:flex;gap:8px;margin:0}.importbar input{flex:1;min-width:100px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:11px 16px;color:var(--text)}.export-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-hint{font-size:12px;color:var(--muted);margin:0 0 12px}
 .tier{display:grid;grid-template-columns:68px 1fr;gap:10px;margin:10px 0;min-height:116px}.tier-label{display:grid;place-items:center;border-radius:12px;font-size:28px;font-weight:900;color:#111}.tier-content{background:var(--panel);border:1px dashed #3a3f48;border-radius:12px;padding:10px;display:flex;gap:9px;align-content:start;align-items:flex-start;flex-wrap:wrap;min-height:116px}.tier-content.dragover{border-color:var(--green);background:#1b2921}.track{width:112px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:grab;position:relative}.track img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#30343c}.track .track-name{font-size:11px;font-weight:700;padding:7px 7px 1px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .track-artist{font-size:10px;color:var(--muted);padding:0 7px 7px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .remove{position:absolute;right:4px;top:4px;padding:2px 7px;background:#101114dc;border:0}.empty{color:var(--muted);font-size:13px;padding:8px}.pending{margin-top:25px}.pending h2{font-size:17px}.pending .tier-content{min-height:130px}.notice{border:1px solid #51452b;background:#2a2418;color:#e9d7a7;border-radius:12px;padding:12px 14px;font-size:13px;margin:18px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#242830;border:1px solid var(--line);border-radius:999px;padding:10px 16px;display:none;z-index:10}
 .auth-debug{position:fixed;left:16px;right:16px;bottom:68px;max-width:760px;margin:auto;padding:14px 16px;background:#211d18;border:1px solid #8a6737;border-radius:12px;color:#f4e5c9;z-index:20;box-shadow:0 8px 32px #0008}
 .auth-debug strong{display:block;margin-bottom:5px}.auth-debug pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;margin:6px 0 0;color:#f7f1e8}.auth-debug button{float:right;padding:3px 9px;font-size:12px}.auth-debug .open-oauth{display:inline-block;margin-top:10px;padding:9px 14px;background:#1ed760;color:#07150b;border:1px solid #1ed760;border-radius:999px;font-weight:750;text-decoration:none}.auth-debug .open-oauth:hover{background:#36e477}.auth-debug .open-oauth[hidden]{display:none}
@@ -29,7 +29,8 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 .spotify-attribution{margin:12px 0 0;color:var(--muted);font-size:10px}
 .track .track-name{display:block;width:100%;padding:7px 7px 1px;border:0;border-radius:0;background:transparent;color:var(--text);font-size:11px;font-weight:750;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .track-name:hover{color:var(--green);text-decoration:underline}.track .track-name:disabled{opacity:1;cursor:default}.track .play-track{position:absolute;left:7px;top:7px;padding:6px 8px;border:0;border-radius:50%;background:#101114df;color:var(--green);font-size:13px;line-height:1}.track .play-track:hover{background:var(--green);color:#07150b}.track .play-track:disabled{display:none}.track .remove{z-index:1}.track.drop-target{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:650px){.playlist-dialog{padding:15px}.playlist-dialog-head h2{font-size:21px}.playlist-option img{width:48px;height:48px}.playlist-dialog-foot{align-items:flex-start;flex-direction:column}.playlist-dialog-foot>div{width:100%}.playlist-dialog-foot button{flex:1}}
-@media(max-width:650px){.top{align-items:start;flex-direction:column}.tier{grid-template-columns:48px 1fr}.tier-label{font-size:22px}.track{width:94px}.importbar{flex-wrap:wrap}.importbar input{flex-basis:100%}}
+@media(max-width:760px){.tools-row{grid-template-columns:1fr}.export-actions{justify-content:flex-start}}
+@media(max-width:650px){.top{align-items:start;flex-direction:column}.tier{grid-template-columns:48px 1fr}.tier-label{font-size:22px}.track{width:94px}.importbar{flex-wrap:wrap}.importbar input{flex-basis:100%}.editor-head{gap:7px}.editor-head input{order:3;flex-basis:100%;min-width:0;font-size:21px}.editor-tools{padding:14px}.export-actions button{flex:1}}
 </style>
 </head>
 <body>
@@ -41,12 +42,27 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 <div class="notice" id="connectionNotice">Conectá Spotify para identificar tu cuenta y sincronizar tus Tier Lists en la nube. Tus datos locales se conservan.</div>
 </section>
 <section class="editor" id="editor">
-<div class="editor-head"><button class="ghost" id="backBtn">← Biblioteca</button><button id="addMorePlaylistsBtn">＋ Añadir playlists</button><input id="listName" aria-label="Nombre de la Tier List" value="Nueva Tier List"><button id="exportJson">Exportar JSON</button><button class="primary" id="exportPng">Exportar PNG</button></div>
-<div class="importbar"><input id="trackUrl" placeholder="Pegá un enlace de canción de Spotify (o su URI)"><button class="primary" id="addTrack">Añadir canción</button></div>
-<p class="hint">Hacé clic en el título o en ▶ para reproducir la canción en Spotify Desktop. Arrastrá las tarjetas para clasificarlas.</p>
+<div class="editor-head">
+  <button class="ghost" id="backBtn">← Biblioteca</button>
+  <button id="addMorePlaylistsBtn">＋ Añadir playlists</button>
+  <input id="listName" aria-label="Nombre de la Tier List" value="Nueva Tier List">
+</div>
+<p class="editor-hint">Arrastrá las canciones para clasificarlas. Pulsá ▶ para reproducirlas en Spotify Desktop.</p>
 <div id="tiers"></div>
 <div class="pending"><h2>Canciones pendientes</h2><div class="tier-content" id="pending"></div></div>
-<div class="notice">La clasificación se guarda en Spotier: importar canciones no modifica tus playlists originales de Spotify.</div>
+<div class="editor-tools">
+  <div class="tools-heading">Herramientas</div>
+  <div class="tools-row">
+    <div class="importbar">
+      <input id="trackUrl" placeholder="Enlace o URI de una canción de Spotify">
+      <button class="primary" id="addTrack">Añadir canción</button>
+    </div>
+    <div class="export-actions">
+      <button id="exportJson">Exportar JSON</button>
+      <button class="primary" id="exportPng">Exportar PNG</button>
+    </div>
+  </div>
+</div>
 </section>
 </main>
 <dialog class="playlist-dialog" id="playlistDialog" aria-labelledby="playlistDialogTitle">
