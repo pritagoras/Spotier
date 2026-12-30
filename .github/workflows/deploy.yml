@@ -1,5 +1,6 @@
 name: Deploy Spotier to GitHub Pages
 
+# Retry deployment from main; site files remain unchanged.
 on:
   push:
     branches: [main]
