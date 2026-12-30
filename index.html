@@ -89,7 +89,7 @@ try{
 const SPOTIFY_SCOPES="user-read-private user-read-email playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-read-playback-state user-modify-playback-state";
 let currentSession=null,spotifyAccessToken=null,cloudReady=false,syncTimer=null,pendingOAuthUrl=null;
 let availablePlaylists=[],selectedPlaylistIds=new Set(),playlistImportBusy=false,playlistImportTargetId=null;
-const KEY='spotier.v1.lists';let lists=load(),active=null,dragId=null;
+const KEY='spotier.v1.lists';let lists=load(),active=null,dragId=null,dragPointerY=null,dragScrollFrame=null;
 const $=id=>document.getElementById(id);
 function storageKey(){return currentSession?'spotier.v1.lists.user.'+currentSession.user.id:KEY;}
 function load(){try{return JSON.parse(localStorage.getItem(storageKey())||'[]')}catch{return []}}
@@ -114,10 +114,37 @@ function trackCard(x){
   play.addEventListener('click',e=>{e.stopPropagation();playSpotifyTrack(x)});
   const rm=document.createElement('button');rm.className='remove';rm.textContent='×';rm.title='Eliminar canción';rm.setAttribute('aria-label','Eliminar '+x.name);rm.onclick=e=>{e.stopPropagation();removeTrack(x.id)};
   c.append(im,play,name,artist,rm);
-  c.addEventListener('dragstart',e=>{dragId=x.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',x.id)});
-  c.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.track.drop-target').forEach(n=>n.classList.remove('drop-target'));document.querySelectorAll('.tier-content.dragover').forEach(n=>n.classList.remove('dragover'))});
+  c.addEventListener('dragstart',e=>{dragId=x.id;dragPointerY=e.clientY;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',x.id)});
+  c.addEventListener('dragend',()=>{dragId=null;stopDragAutoScroll();document.querySelectorAll('.track.drop-target').forEach(n=>n.classList.remove('drop-target'));document.querySelectorAll('.tier-content.dragover').forEach(n=>n.classList.remove('dragover'))});
   return c
 }
+function stopDragAutoScroll(){
+  if(dragScrollFrame!==null)cancelAnimationFrame(dragScrollFrame);
+  dragScrollFrame=null;dragPointerY=null;
+}
+function autoScrollWhileDragging(){
+  dragScrollFrame=null;
+  if(!dragId){dragPointerY=null;return;}
+  if(dragPointerY!==null){
+    const edge=Math.min(120,Math.max(64,window.innerHeight*0.16));
+    const y=dragPointerY;
+    let speed=0;
+    if(y<edge){
+      const strength=Math.min(1,(edge-y)/edge);
+      speed=-Math.ceil(2+strength*13);
+    }else if(y>window.innerHeight-edge){
+      const strength=Math.min(1,(y-(window.innerHeight-edge))/edge);
+      speed=Math.ceil(2+strength*13);
+    }
+    if(speed)window.scrollBy(0,speed);
+  }
+  dragScrollFrame=requestAnimationFrame(autoScrollWhileDragging);
+}
+document.addEventListener('dragover',e=>{
+  if(!dragId)return;
+  dragPointerY=e.clientY;
+  if(dragScrollFrame===null)dragScrollFrame=requestAnimationFrame(autoScrollWhileDragging);
+},true);
 function wireDrop(a){
   a.addEventListener('dragover',e=>{e.preventDefault();a.classList.add('dragover');const card=e.target.closest('.track');a.querySelectorAll('.track.drop-target').forEach(n=>n.classList.remove('drop-target'));if(card&&card.parentElement===a)card.classList.add('drop-target')});
   a.addEventListener('dragleave',e=>{if(!a.contains(e.relatedTarget)){a.classList.remove('dragover');a.querySelectorAll('.track.drop-target').forEach(n=>n.classList.remove('drop-target'))}});
@@ -125,7 +152,7 @@ function wireDrop(a){
     e.preventDefault();a.classList.remove('dragover');const card=e.target.closest('.track');a.querySelectorAll('.track.drop-target').forEach(n=>n.classList.remove('drop-target'));
     const tid=dragId||e.dataTransfer?.getData('text/plain');if(!tid)return;
     let after=false;if(card){const rect=card.getBoundingClientRect();after=e.clientX>rect.left+rect.width/2;}
-    moveTrack(tid,a.id==='pending'?'pending':a.dataset.tier,card?.dataset.track||null,after);dragId=null;
+    moveTrack(tid,a.id==='pending'?'pending':a.dataset.tier,card?.dataset.track||null,after);dragId=null;stopDragAutoScroll();
   })
 }
 function moveTrack(tid,dest,targetId=null,after=false){
