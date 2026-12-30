@@ -43,7 +43,7 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 <section class="editor" id="editor">
 <div class="editor-head"><button class="ghost" id="backBtn">← Biblioteca</button><button id="addMorePlaylistsBtn">＋ Añadir playlists</button><input id="listName" aria-label="Nombre de la Tier List" value="Nueva Tier List"><button id="exportJson">Exportar JSON</button><button class="primary" id="exportPng">Exportar PNG</button></div>
 <div class="importbar"><input id="trackUrl" placeholder="Pegá un enlace de canción de Spotify (o su URI)"><button class="primary" id="addTrack">Añadir canción</button></div>
-<p class="hint">Podés añadir canciones manualmente. La importación de playlists desde tu cuenta de Spotify todavía está pendiente.</p>
+<p class="hint">Hacé clic en el título o en ▶ para reproducir la canción en Spotify Desktop. Arrastrá las tarjetas para clasificarlas.</p>
 <div id="tiers"></div>
 <div class="pending"><h2>Canciones pendientes</h2><div class="tier-content" id="pending"></div></div>
 <div class="notice">La clasificación se guarda en Spotier: importar canciones no modifica tus playlists originales de Spotify.</div>
@@ -340,7 +340,7 @@ async function connectSpotify(){
       return;
     }
     showAuthDebug('Conectando con Spotify','Solicitando autorización a Supabase…\nDestino de retorno: '+redirectTo);
-    const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:'spotify',options:{scopes:SPOTIFY_SCOPES,redirectTo,skipBrowserRedirect:true}});
+    const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:'spotify',options:{scopes:SPOTIFY_SCOPES,redirectTo,skipBrowserRedirect:true,queryParams:{show_dialog:'true'}}});
     if(error)throw error;
     console.info('[Spotier] Supabase respondió al inicio OAuth:',data);
     if(data?.url){
