@@ -16,7 +16,7 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 .editor{display:none}.editor.active{display:block}.library-view.hidden{display:none}.editor-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}.editor-head input{font-size:24px;font-weight:800;letter-spacing:-.7px;background:transparent;border:0;color:var(--text);min-width:200px;flex:1;padding:8px}.editor-head input:focus{outline:1px solid var(--line);border-radius:8px}.importbar{display:flex;gap:8px;margin:12px 0 22px}.importbar input{flex:1;min-width:100px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:11px 16px;color:var(--text)}.hint{font-size:12px;color:var(--muted);margin:8px 0 18px}
 .tier{display:grid;grid-template-columns:68px 1fr;gap:10px;margin:10px 0;min-height:116px}.tier-label{display:grid;place-items:center;border-radius:12px;font-size:28px;font-weight:900;color:#111}.tier-content{background:var(--panel);border:1px dashed #3a3f48;border-radius:12px;padding:10px;display:flex;gap:9px;align-content:start;align-items:flex-start;flex-wrap:wrap;min-height:116px}.tier-content.dragover{border-color:var(--green);background:#1b2921}.track{width:112px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:grab;position:relative}.track img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#30343c}.track .track-name{font-size:11px;font-weight:700;padding:7px 7px 1px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .track-artist{font-size:10px;color:var(--muted);padding:0 7px 7px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .remove{position:absolute;right:4px;top:4px;padding:2px 7px;background:#101114dc;border:0}.empty{color:var(--muted);font-size:13px;padding:8px}.pending{margin-top:25px}.pending h2{font-size:17px}.pending .tier-content{min-height:130px}.notice{border:1px solid #51452b;background:#2a2418;color:#e9d7a7;border-radius:12px;padding:12px 14px;font-size:13px;margin:18px 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#242830;border:1px solid var(--line);border-radius:999px;padding:10px 16px;display:none;z-index:10}
 .auth-debug{position:fixed;left:16px;right:16px;bottom:68px;max-width:760px;margin:auto;padding:14px 16px;background:#211d18;border:1px solid #8a6737;border-radius:12px;color:#f4e5c9;z-index:20;box-shadow:0 8px 32px #0008}
-.auth-debug strong{display:block;margin-bottom:5px}.auth-debug pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;margin:6px 0 0;color:#f7f1e8}.auth-debug button{float:right;padding:3px 9px;font-size:12px}
+.auth-debug strong{display:block;margin-bottom:5px}.auth-debug pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;margin:6px 0 0;color:#f7f1e8}.auth-debug button{float:right;padding:3px 9px;font-size:12px}.auth-debug button.open-oauth{float:none;margin-top:10px;padding:9px 14px;background:#1ed760;color:#07150b;border-color:#1ed760;font-weight:750}
 @media(max-width:650px){.top{align-items:start;flex-direction:column}.tier{grid-template-columns:48px 1fr}.tier-label{font-size:22px}.track{width:94px}.importbar{flex-wrap:wrap}.importbar input{flex-basis:100%}}
 </style>
 </head>
@@ -36,7 +36,7 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 <div class="pending"><h2>Canciones pendientes</h2><div class="tier-content" id="pending"></div></div>
 <div class="notice">La importación de playlists, la creación de playlists nuevas y el reordenamiento de playlists existentes son las próximas funciones. Por ahora, Spotier no modifica tus playlists.</div>
 </section>
-</main><div class="toast" id="toast"></div><aside class="auth-debug" id="authDebug" role="status" aria-live="polite" hidden><button type="button" id="closeAuthDebug">Cerrar</button><strong id="authDebugTitle">Diagnóstico de conexión</strong><pre id="authDebugDetails"></pre></aside>
+</main><div class="toast" id="toast"></div><aside class="auth-debug" id="authDebug" role="status" aria-live="polite" hidden><button type="button" id="closeAuthDebug">Cerrar</button><strong id="authDebugTitle">Diagnóstico de conexión</strong><pre id="authDebugDetails"></pre><button type="button" class="open-oauth" id="openOAuthUrl" hidden>Abrir autorización de Spotify</button></aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 const SUPABASE_URL="https://ydfufmdinfbhfrfgbuuh.supabase.co";
@@ -47,7 +47,7 @@ try{
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 }catch(error){supabaseInitError=error;console.error('[Spotier] Error inicializando Supabase:',error);}
 const SPOTIFY_SCOPES="user-read-private user-read-email playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private";
-let currentSession=null,spotifyAccessToken=null,cloudReady=false,syncTimer=null;
+let currentSession=null,spotifyAccessToken=null,cloudReady=false,syncTimer=null,pendingOAuthUrl=null;
 const KEY='spotier.v1.lists';let lists=load(),active=null,dragId=null;
 const $=id=>document.getElementById(id);
 function storageKey(){return currentSession?'spotier.v1.lists.user.'+currentSession.user.id:KEY;}
@@ -113,12 +113,13 @@ async function connectSpotify(){
       return;
     }
     showAuthDebug('Conectando con Spotify','Solicitando autorización a Supabase…\nDestino de retorno: '+redirectTo);
-    const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:'spotify',options:{scopes:SPOTIFY_SCOPES,redirectTo}});
+    const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:'spotify',options:{scopes:SPOTIFY_SCOPES,redirectTo,skipBrowserRedirect:true}});
     if(error)throw error;
     console.info('[Spotier] Supabase respondió al inicio OAuth:',data);
     if(data?.url){
-      showAuthDebug('Supabase generó la autorización','La URL de autorización fue generada, pero el navegador no inició la redirección automáticamente. Revisá si el navegador bloqueó la navegación.');
-      location.assign(data.url);
+      pendingOAuthUrl=data.url;
+      $('openOAuthUrl').hidden=false;
+      showAuthDebug('Autorización lista','Supabase generó la URL correctamente. Pulsá «Abrir autorización de Spotify» para continuar en esta misma pestaña.');
     }else{
       showAuthDebug('Supabase no devolvió una URL de autorización',JSON.stringify(data||{},null,2));
     }
@@ -178,6 +179,7 @@ if(supabaseClient)supabaseClient.auth.onAuthStateChange((event,session)=>{
 });
 $('connectBtn').addEventListener('click',connectSpotify);
 $('closeAuthDebug').onclick=()=>$('authDebug').hidden=true;
+$('openOAuthUrl').onclick=()=>{if(pendingOAuthUrl)window.location.href=pendingOAuthUrl;};
 window.addEventListener('error',event=>{
   console.error('[Spotier] Error JavaScript:',event.error||event.message);
   showAuthDebug('Error de JavaScript',event.message||'Error no identificado');
