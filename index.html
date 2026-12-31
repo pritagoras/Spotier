@@ -27,6 +27,17 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 .playlist-option-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.playlist-option-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist-option-copy small{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .playlist-dialog-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:14px;margin-top:14px;color:var(--muted);font-size:12px}.playlist-dialog-foot>div{display:flex;gap:8px}
 .spotify-attribution{margin:12px 0 0;color:var(--muted);font-size:10px}
+.save-playlist-fields{display:grid;gap:12px;margin:16px 0}.save-playlist-fields label{font-size:13px;color:var(--muted);display:grid;gap:6px}
+.save-playlist-fields input[type=text]{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.save-playlist-fields .public-toggle{display:flex;align-items:center;gap:9px}.save-playlist-fields input[type=checkbox]{accent-color:var(--green);width:17px;height:17px}
+.save-preview{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);display:grid;gap:8px}
+.save-preview-title{font-size:12px;font-weight:750;color:var(--text);margin-bottom:2px}
+.save-tier-counts{display:flex;gap:7px;flex-wrap:wrap}
+.save-tier-count{border-radius:8px;padding:6px 9px;background:var(--panel2);font-size:12px;color:var(--text)}
+.save-warning{font-size:12px;color:#e9d7a7;line-height:1.45}
+.save-status{font-size:13px;color:var(--muted);min-height:20px;margin-top:10px}
+.save-result-link{display:inline-block;margin-top:10px;color:var(--green);font-weight:750;font-size:13px}
+.save-playlist-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .track .track-name{display:block;width:100%;padding:7px 7px 1px;border:0;border-radius:0;background:transparent;color:var(--text);font-size:11px;font-weight:750;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track .track-name:hover{color:var(--green);text-decoration:underline}.track .track-name:disabled{opacity:1;cursor:default}.track .play-track{position:absolute;left:7px;top:7px;padding:6px 8px;border:0;border-radius:50%;background:#101114df;color:var(--green);font-size:13px;line-height:1}.track .play-track:hover{background:var(--green);color:#07150b}.track .play-track:disabled{display:none}.track .remove{z-index:1}.track.drop-target{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:650px){.playlist-dialog{padding:15px}.playlist-dialog-head h2{font-size:21px}.playlist-option img{width:48px;height:48px}.playlist-dialog-foot{align-items:flex-start;flex-direction:column}.playlist-dialog-foot>div{width:100%}.playlist-dialog-foot button{flex:1}}
 @media(max-width:760px){.tools-row{grid-template-columns:1fr}.export-actions{justify-content:flex-start}}
@@ -58,8 +69,9 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
       <button class="primary" id="addTrack">Añadir canción</button>
     </div>
     <div class="export-actions">
+      <button class="primary" id="saveSpotifyPlaylist">Guardar orden en Spotify</button>
       <button id="exportJson">Exportar JSON</button>
-      <button class="primary" id="exportPng">Exportar PNG</button>
+      <button id="exportPng">Exportar PNG</button>
     </div>
   </div>
 </div>
@@ -75,6 +87,26 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
   <div class="playlist-list" id="playlistList"></div>
   <div class="playlist-dialog-foot"><span id="selectedPlaylistCount">0 seleccionadas</span><div><button type="button" class="ghost" id="cancelPlaylistImport">Cancelar</button><button type="button" class="primary" id="confirmPlaylistImport" disabled>Importar seleccionadas</button></div></div>
   <p class="spotify-attribution">Contenido y portadas de Spotify. Al abrir una canción, volverás a Spotify.</p>
+</dialog>
+<dialog class="playlist-dialog" id="savePlaylistDialog" aria-labelledby="savePlaylistTitle">
+  <div class="playlist-dialog-head">
+    <div><div class="eyebrow">Exportar ranking</div><h2 id="savePlaylistTitle">Guardar en Spotify</h2><p class="sub">Se creará una playlist nueva con las canciones ordenadas por tier. Las playlists originales no se modificarán.</p></div>
+    <button type="button" class="ghost" id="closeSavePlaylistDialog" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="save-playlist-fields">
+    <label for="savePlaylistName">Nombre de la playlist
+      <input type="text" id="savePlaylistName" maxlength="100">
+    </label>
+    <label class="public-toggle"><input type="checkbox" id="savePlaylistPublic"> Crear como playlist pública</label>
+  </div>
+  <div class="save-preview" id="savePlaylistPreview"></div>
+  <p class="save-warning" id="savePlaylistWarning"></p>
+  <div class="save-status" id="savePlaylistStatus" role="status" aria-live="polite"></div>
+  <a class="save-result-link" id="savePlaylistResultLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir playlist en Spotify ↗</a>
+  <div class="save-playlist-actions">
+    <button type="button" class="ghost" id="cancelSavePlaylist">Cancelar</button>
+    <button type="button" class="primary" id="confirmSavePlaylist">Crear playlist</button>
+  </div>
 </dialog>
 <div class="toast" id="toast"></div><aside class="auth-debug" id="authDebug" role="status" aria-live="polite" hidden><button type="button" id="closeAuthDebug">Cerrar</button><strong id="authDebugTitle">Diagnóstico de conexión</strong><pre id="authDebugDetails"></pre><a class="open-oauth" id="openOAuthUrl" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir autorización de Spotify</a></aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
@@ -170,6 +202,118 @@ function moveTrack(tid,dest,targetId=null,after=false){
 function syncTracks(){active.tracks=[...active.pending,...'S A B C D'.split(' ').flatMap(k=>active.tiers[k])]}
 function removeTrack(tid){for(const k of ['S','A','B','C','D'])active.tiers[k]=active.tiers[k].filter(t=>t.id!==tid);active.pending=active.pending.filter(t=>t.id!==tid);syncTracks();save();renderEditor()}
 
+
+function getRankedSpotifyTracks(){
+  const ranked=[];const seen=new Set();let missingSpotifyUri=0;
+  for(const tier of ['S','A','B','C','D']){
+    for(const track of (active?.tiers?.[tier]||[])){
+      const uri=track.spotifyId?'spotify:track:'+track.spotifyId:track.uri;
+      if(!/^spotify:track:[A-Za-z0-9]+$/.test(uri||'')){missingSpotifyUri++;continue;}
+      if(seen.has(uri))continue;
+      seen.add(uri);ranked.push({uri,tier,name:track.name,artist:track.artist||''});
+    }
+  }
+  return {
+    tracks:ranked,
+    counts:Object.fromEntries(['S','A','B','C','D'].map(t=>[t,(active?.tiers?.[t]||[]).length])),
+    pending:active?.pending?.length||0,
+    missingSpotifyUri
+  };
+}
+function openSavePlaylistDialog(){
+  if(!active)return;
+  if(!currentSession||!spotifyAccessToken){toast('Conectá Spotify para guardar la playlist en tu cuenta.');return;}
+  const data=getRankedSpotifyTracks();
+  if(!data.tracks.length){toast('Primero clasificá canciones en los tiers S, A, B, C o D.');return;}
+  $('savePlaylistName').value=(active.name||'Mi Tier List').trim().slice(0,100);
+  $('savePlaylistPublic').checked=false;
+  $('savePlaylistStatus').textContent='';
+  $('savePlaylistResultLink').hidden=true;
+  $('savePlaylistResultLink').removeAttribute('href');
+  $('confirmSavePlaylist').disabled=false;
+  $('confirmSavePlaylist').textContent='Crear playlist';
+  const preview=$('savePlaylistPreview');preview.innerHTML='';
+  const title=document.createElement('div');title.className='save-preview-title';
+  title.textContent=data.tracks.length+' canciones · orden de reproducción';
+  const row=document.createElement('div');row.className='save-tier-counts';
+  ['S','A','B','C','D'].forEach(t=>{
+    const chip=document.createElement('span');chip.className='save-tier-count';
+    chip.textContent=t+' · '+data.counts[t];row.append(chip);
+  });
+  preview.append(title,row);
+  const warnings=[];
+  if(data.pending)warnings.push(data.pending+' canción(es) pendiente(s) quedarán fuera. Clasificalas en un tier para incluirlas.');
+  if(data.missingSpotifyUri)warnings.push(data.missingSpotifyUri+' canción(es) no tienen un URI reproducible de Spotify y no se incluirán.');
+  $('savePlaylistWarning').textContent=warnings.join(' ');
+  $('savePlaylistDialog').showModal();
+}
+async function spotifyPlaylistRequest(path,method='POST',body=null){
+  if(!spotifyAccessToken)throw new Error('La sesión de Spotify no está disponible. Volvé a conectar la cuenta.');
+  for(let attempt=0;;attempt++){
+    const response=await fetch('https://api.spotify.com/v1'+path,{
+      method,
+      headers:{Authorization:'Bearer '+spotifyAccessToken,'Content-Type':'application/json'},
+      ...(body?{body:JSON.stringify(body)}:{})
+    });
+    let data={};try{data=await response.json()}catch{}
+    if(response.status===429&&attempt<2){
+      const retrySeconds=Math.max(1,Number(response.headers.get('Retry-After')||2));
+      await new Promise(resolve=>setTimeout(resolve,Math.min(retrySeconds*1000,10000)));
+      continue;
+    }
+    if(!response.ok){
+      if(response.status===401)throw new Error('La autorización de Spotify venció. Cerrá sesión y volvé a conectar la cuenta.');
+      if(response.status===403)throw new Error('Spotify rechazó la operación. Volvé a conectar la cuenta para conceder playlist-modify-private o playlist-modify-public.');
+      if(response.status===429)throw new Error('Spotify sigue limitando las solicitudes. Volvé a intentarlo en unos segundos.');
+      throw new Error(data?.error?.message||'Spotify respondió con HTTP '+response.status+'.');
+    }
+    return data;
+  }
+}
+async function createSpotifyPlaylistFromTiers(){
+  const name=$('savePlaylistName').value.trim();
+  if(!name){$('savePlaylistStatus').textContent='Escribí un nombre para la playlist.';return;}
+  const snapshot=getRankedSpotifyTracks();
+  if(!snapshot.tracks.length){$('savePlaylistStatus').textContent='No hay canciones clasificadas que se puedan guardar.';return;}
+  if(!currentSession||!spotifyAccessToken){$('savePlaylistStatus').textContent='La sesión de Spotify no está disponible. Volvé a conectar la cuenta.';return;}
+  const button=$('confirmSavePlaylist');
+  button.disabled=true;button.textContent='Creando…';
+  $('cancelSavePlaylist').disabled=true;$('closeSavePlaylistDialog').disabled=true;
+  $('savePlaylistStatus').textContent='Creando una playlist nueva en Spotify…';
+  let created=null,added=0;
+  try{
+    created=await spotifyPlaylistRequest('/me/playlists','POST',{
+      name,
+      description:'Creada desde Spotier · Orden por tiers: S → A → B → C → D.',
+      public:$('savePlaylistPublic').checked
+    });
+    if(!created?.id)throw new Error('Spotify no devolvió el identificador de la playlist creada.');
+    const uris=snapshot.tracks.map(track=>track.uri);
+    for(let i=0;i<uris.length;i+=100){
+      const batch=uris.slice(i,i+100);
+      await spotifyPlaylistRequest('/playlists/'+encodeURIComponent(created.id)+'/items','POST',{uris:batch});
+      added+=batch.length;
+      $('savePlaylistStatus').textContent='Añadiendo canciones… '+added+'/'+uris.length;
+    }
+    const url=created.external_urls?.spotify||'https://open.spotify.com/playlist/'+created.id;
+    $('savePlaylistResultLink').href=url;$('savePlaylistResultLink').hidden=false;
+    $('savePlaylistStatus').textContent='Playlist creada correctamente con '+added+' canciones en el orden S → A → B → C → D.';
+    button.textContent='Playlist creada';button.disabled=true;
+    toast('Playlist guardada en Spotify');
+  }catch(error){
+    console.error('[Spotier] Error guardando playlist:',error);
+    $('savePlaylistStatus').textContent=created
+      ?'La playlist se creó, pero solo se pudieron añadir '+added+' de '+snapshot.tracks.length+' canciones. '+error.message
+      :error.message||'No se pudo crear la playlist.';
+    if(created?.external_urls?.spotify||created?.id){
+      $('savePlaylistResultLink').href=created.external_urls?.spotify||'https://open.spotify.com/playlist/'+created.id;
+      $('savePlaylistResultLink').hidden=false;
+    }
+    button.disabled=false;button.textContent=created?'Crear otra playlist':'Reintentar';
+  }finally{
+    $('cancelSavePlaylist').disabled=false;$('closeSavePlaylistDialog').disabled=false;
+  }
+}
 function spotifyApiErrorMessage(status,body){
   const detail=body?.error?.message||body?.message||'Sin detalles de Spotify.';
   if(status===401)return 'La autorización de Spotify venció o no está disponible. Desconectá y volvé a conectar Spotify para renovar el acceso.';
@@ -451,6 +595,10 @@ if(supabaseClient)supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){cloudReady=false;spotifyAccessToken=null;availablePlaylists=[];selectedPlaylistIds=new Set();active=null;$('editor').classList.remove('active');$('libraryView').classList.remove('hidden');if($('playlistDialog').open)$('playlistDialog').close();lists=load();renderLibrary();}
 });
 $('connectBtn').addEventListener('click',connectSpotify);
+$('saveSpotifyPlaylist').addEventListener('click',openSavePlaylistDialog);
+$('closeSavePlaylistDialog').addEventListener('click',()=>$('savePlaylistDialog').close());
+$('cancelSavePlaylist').addEventListener('click',()=>$('savePlaylistDialog').close());
+$('confirmSavePlaylist').addEventListener('click',createSpotifyPlaylistFromTiers);
 $('importPlaylistsBtn').addEventListener('click',()=>openPlaylistPicker());
 $('addMorePlaylistsBtn').addEventListener('click',()=>openPlaylistPicker(active?.id||null));
 $('closePlaylistDialog').addEventListener('click',()=>$('playlistDialog').close());
