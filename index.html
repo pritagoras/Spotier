@@ -34,6 +34,13 @@ main{max-width:1440px;margin:auto;padding:36px clamp(16px,4vw,52px) 70px}.top{di
 .save-preview-title{font-size:12px;font-weight:750;color:var(--text);margin-bottom:2px}
 .save-tier-counts{display:flex;gap:7px;flex-wrap:wrap}
 .save-tier-count{border-radius:8px;padding:6px 9px;background:var(--panel2);font-size:12px;color:var(--text)}
+.save-track-list{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;display:grid;gap:5px}
+.save-track-list li{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 2px;border-top:1px solid var(--line)}
+.save-track-tier{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:6px;background:var(--panel2);font-size:11px;font-weight:850;color:var(--green)}
+.save-track-detail{min-width:0;display:flex;flex-direction:column;gap:1px}
+.save-track-detail strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save-track-detail small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save-track-more{font-size:11px;color:var(--muted)}
 .save-warning{font-size:12px;color:#e9d7a7;line-height:1.45}
 .save-status{font-size:13px;color:var(--muted);min-height:20px;margin-top:10px}
 .save-result-link{display:inline-block;margin-top:10px;color:var(--green);font-weight:750;font-size:13px}
@@ -240,7 +247,21 @@ function openSavePlaylistDialog(){
     const chip=document.createElement('span');chip.className='save-tier-count';
     chip.textContent=t+' · '+data.counts[t];row.append(chip);
   });
-  preview.append(title,row);
+  const orderedList=document.createElement('ol');orderedList.className='save-track-list';
+  data.tracks.slice(0,50).forEach(track=>{
+    const item=document.createElement('li');
+    const tier=document.createElement('span');tier.className='save-track-tier';tier.textContent=track.tier;
+    const detail=document.createElement('span');detail.className='save-track-detail';
+    const trackName=document.createElement('strong');trackName.textContent=track.name;
+    const artist=document.createElement('small');artist.textContent=track.artist;
+    detail.append(trackName,artist);item.append(tier,detail);orderedList.append(item);
+  });
+  preview.append(title,row,orderedList);
+  if(data.tracks.length>50){
+    const more=document.createElement('div');more.className='save-track-more';
+    more.textContent='Se mostrarán las primeras 50 aquí; se guardarán las '+data.tracks.length+' canciones.';
+    preview.append(more);
+  }
   const warnings=[];
   if(data.pending)warnings.push(data.pending+' canción(es) pendiente(s) quedarán fuera. Clasificalas en un tier para incluirlas.');
   if(data.missingSpotifyUri)warnings.push(data.missingSpotifyUri+' canción(es) no tienen un URI reproducible de Spotify y no se incluirán.');
