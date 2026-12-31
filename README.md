@@ -13,10 +13,11 @@ A personal Spotify-powered tier list workspace.
 - Organize tracks into S, A, B, C and D tiers, plus a Pending area.
 - Drag tracks between tiers and place them before or after another track.
 - Start track playback on a Spotify Desktop computer through Spotify Connect.
+- Preview a tier ranking and create a new Spotify playlist in S → A → B → C → D order.
 - Detect available Spotify devices and target the computer device when available.
 - Export a tier list as PNG and JSON.
 
-Importing playlist tracks into Spotier does not modify the original Spotify playlists. Playback control requires Spotify Premium and the `user-read-playback-state` and `user-modify-playback-state` scopes; sign out and reconnect after enabling these permissions.
+Importing playlist tracks into Spotier does not modify the original Spotify playlists. Saving a tier ranking creates a separate Spotify playlist; tracks in Pending and local-only tracks are excluded. The new playlist is private by default, with an option to make it public. Playback control requires Spotify Premium and the `user-read-playback-state` and `user-modify-playback-state` scopes; sign out and reconnect after enabling these permissions.
 
 ## Run locally
 
